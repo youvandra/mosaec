@@ -9,22 +9,65 @@ holds only the desk budget. Every verdict is logged and served at `GET /desk/dec
 The policy lives in `packages/config/desk.ts` and is validated with zod at start-up. Fair rates,
 the desk margin and the repayment formula live in `packages/config/rates.ts`, shared with the app.
 
-| Rule                   | Testnet                          | Mainnet (paused until release) |
-| ---------------------- | -------------------------------- | ------------------------------ |
-| Collateral             | ZEC, BTC, SOL                    | ZEC, BTC, SOL                  |
-| Loan to value          | at most 50% of a reference price | at most 50%                    |
-| Rate                   | fair rate + 0.25% a month        | fair rate + 0.25% a month      |
-| Term                   | 10 minutes to 90 days            | 7 to 90 days                   |
-| Per pawn               | 10 to 250 USDC                   | 10 to 50 USDC                  |
-| Out at once            | up to 5,000 USDC                 | up to 200 USDC                 |
-| Per UTC day            | up to 5,000 USDC, net of repaid  | up to 100 USDC, net of repaid  |
-| Fills per hour         | 4                                | 2                              |
-| Instant loans per hour | 20                               | 4                              |
-| Instant loans per day  | 3 per borrower                   | 1 per borrower                 |
+| Rule                   | Testnet                          | Mainnet (paused until release)  |
+| ---------------------- | -------------------------------- | ------------------------------- |
+| Collateral             | ZEC, BTC, SOL                    | ZEC                             |
+| Loan to value          | at most 50% of a reference price | at most 50%                     |
+| Rate                   | fair rate + 0.25% a month        | fair rate + 0.25% a month       |
+| Term                   | 10 minutes to 90 days            | 7 to 90 days                    |
+| Per pawn               | 10 to 250 USDC                   | 10 to 250 USDC                  |
+| Out at once            | up to 5,000 USDC                 | up to 5,000 USDC (tranche 1)    |
+| Per UTC day            | up to 5,000 USDC, net of repaid  | up to 1,000 USDC, net of repaid |
+| Fills per hour         | 4                                | 2                               |
+| Instant loans per hour | 20                               | 4                               |
+| Instant loans per day  | 3 per borrower                   | 1 per borrower                  |
 
 Fair monthly rates at 50% loan to value: ZEC 2.5%, BTC 1.0%, SOL 2.25%. Reference prices come
 from CoinGecko and are used only for the loan-to-value rule; the contracts never read a price. A
 missing or stale price refuses the fill.
+
+## Grant capital on mainnet
+
+The mainnet desk lends capital from a Zcash Community Grants allocation of $20,000
+([application](https://github.com/ZcashCommunityGrants/zcashcommunitygrants/issues/626)). That
+capital is lent against ZEC only.
+
+### Custody
+
+- **Treasury:** a 2-of-3 multisig on NEAR holds the capital. The signers are the project lead, the
+  Risk & Economics Lead, and a third signer chosen by ZCG. Neither team member can move it alone.
+- **Desk account:** `desk.mosaec.near`, the account the agent signs from. It holds at most the
+  current out-at-once limit and is topped up from the treasury by multisig. A compromised desk
+  server can lose at most that limit.
+
+Both addresses are published at launch. If the desk ever lends against BTC or SOL, it does so from
+a separate account funded outside the grant, with its own ledger, so grant capital and its results
+are always reported on their own.
+
+### Tranches
+
+The capital is released in three tranches: $5,000, then $7,500 twice. The first arrives once the
+reviewed contracts are on mainnet and the multisig is set up. Each later tranche is requested with
+a public desk report showing over 70% use for 4 weeks and at least 10 desk loans repaid or past due
+since the previous tranche, with the default rate. The out-at-once limit never exceeds the tranches
+released so far. Capital not requested by 31 December 2027 stays with ZCG.
+
+### Changing the policy
+
+Mainnet limits (per pawn, out at once, per day, loan to value, collateral) change only through a
+public pull request to `packages/config/desk.ts` approved by both the project lead and the Risk &
+Economics Lead. Each change is announced on the
+[Zcash forum grant thread](https://forum.zcashcommunity.com/t/grant-application-mosaec-borrow-against-zec-without-liquidation/59981)
+at least 7 days before it is deployed. Pausing is immediate and needs no notice: it stops new loans
+and never touches an open one.
+
+### Wind-down
+
+The project counts as stopped if the team announces it, the desk stays paused for more than 60
+days, or two quarterly desk reports in a row are not published. From then on the desk makes no new
+loans, open loans run to their due date, and all remaining USDC and ZEC (including interest and ZEC
+kept from missed deadlines) is returned to Zcash Community Grants within 30 days. If the project
+keeps running after the grant ends, the desk continues under these rules.
 
 ## How a decision is made
 
