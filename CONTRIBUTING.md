@@ -92,9 +92,10 @@ deployed. A live registry is never upgraded in place; a new version deploys at a
 
 ### Merge Workflow
 
-- This project uses a merge-based workflow. Pull requests are merged with merge commits to preserve
-  history. Rebase-merge is not used. Squash-merge is used only, case by case, for a pull request
-  whose history is not clean.
+- Pull requests land on `main` by rebase-merge, the only merge method the repository allows, so each
+  commit of a pull request arrives on `main` as written and keeps its own message. That is why every
+  commit must stand on its own (see [Branch History](#branch-history)): there is no merge commit or
+  squash to hide a broken step.
 - Branch from `main`. Name the branch `<stage>/<type>/<topic>`, for example `s1/feat/desk-collect`.
 - Keep a large change reviewable by stacking pull requests: each one branches from and targets the
   branch of the one before it. When an earlier one changes, rebase the later ones on it in order.
