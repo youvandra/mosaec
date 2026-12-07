@@ -1,6 +1,6 @@
 # Security policy
 
-Mosaec is in development and nothing in this repository is deployed yet.
+Mosaec runs on NEAR testnet (`v0.mosaec.testnet`) and is not deployed on mainnet. The contracts are unaudited.
 
 ## Reporting a vulnerability
 
