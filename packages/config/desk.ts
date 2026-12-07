@@ -71,8 +71,9 @@ const APR_FLOORS = aprFloors();
 const LOWEST_APR_FLOOR = Math.min(...Object.values(APR_FLOORS));
 
 /**
- * Policy per network. Testnet accepts ten-minute terms so a full pawn fits into one demo; mainnet
- * follows the S1 proposal (50 USDC a fill, 200 USDC in total).
+ * Policy per network. Testnet accepts ten-minute terms so a full pawn fits into one demo. Mainnet
+ * lends grant capital from Zcash Community Grants, so it takes ZEC only, and its exposure matches
+ * the first $5,000 tranche. Each later tranche raises `maxExposureUsdc` through a public change.
  */
 export const DESK_POLICIES: Readonly<Record<NetworkId, DeskPolicyInput>> = {
   testnet: {
@@ -97,16 +98,16 @@ export const DESK_POLICIES: Readonly<Record<NetworkId, DeskPolicyInput>> = {
   mainnet: {
     network: 'mainnet',
     deskAccountId: DESK_ACCOUNTS.mainnet,
-    assets: ['ZEC', 'BTC', 'SOL'],
+    assets: ['ZEC'],
     maxLtvBps: 5_000,
     minAprBpsByAsset: APR_FLOORS,
     minAprBps: LOWEST_APR_FLOOR,
     minTermNs: (7n * NS_PER_DAY).toString(),
     maxTermNs: (90n * NS_PER_DAY).toString(),
     minFillUsdc: (10n * USDC_UNIT).toString(),
-    maxFillUsdc: (50n * USDC_UNIT).toString(),
-    maxExposureUsdc: (200n * USDC_UNIT).toString(),
-    dailyBudgetUsdc: (100n * USDC_UNIT).toString(),
+    maxFillUsdc: (250n * USDC_UNIT).toString(),
+    maxExposureUsdc: (5_000n * USDC_UNIT).toString(),
+    dailyBudgetUsdc: (1_000n * USDC_UNIT).toString(),
     maxFillsPerHour: 2,
     maxInstantFillsPerHour: 4,
     maxInstantFillsPerMakerPerDay: 1,
