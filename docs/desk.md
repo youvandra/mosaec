@@ -34,23 +34,41 @@ capital is lent against ZEC only.
 
 ### Custody
 
-- **Treasury:** a 2-of-3 multisig on NEAR holds the capital. The signers are the project lead, the
-  Risk & Economics Lead, and a third signer chosen by ZCG. Neither team member can move it alone.
+- **Treasury:** a role-based multisig (Sputnik DAO) on NEAR holds the capital. The signers are the
+  project lead, the Risk & Economics Lead, and an independent signer chosen by ZCG. The two team
+  keys can only propose; only the independent signer can approve. That rule covers every action
+  the treasury takes, including transfers, function calls, top-ups to the desk account and changes
+  to its own members or rules, so every movement of grant capital carries an independent signature.
+  ZCG may name a backup approver to the same role so a lost key leaves the funds reachable.
 - **Desk account:** `desk.mosaec.near`, the account the agent signs from. It holds at most the
-  current out-at-once limit and is topped up from the treasury by multisig. A compromised desk
-  server can lose at most that limit.
+  current out-at-once limit and is topped up from the treasury by a proposal the independent signer
+  approves. A compromised desk server can lose at most that limit.
 
-Both addresses are published at launch. If the desk ever lends against BTC or SOL, it does so from
-a separate account funded outside the grant, with its own ledger, so grant capital and its results
-are always reported on their own.
+Both addresses and the treasury's role policy are published at launch. If the desk ever lends
+against BTC or SOL, it does so from a separate account funded outside the grant, with its own
+ledger, so grant capital and its results are always reported on their own.
 
 ### Tranches
 
 The capital is released in three tranches: $5,000, then $7,500 twice. The first arrives once the
-reviewed contracts are on mainnet and the multisig is set up. Each later tranche is requested with
-a public desk report showing over 70% use for 4 weeks and at least 10 desk loans repaid or past due
-since the previous tranche, with the default rate. The out-at-once limit never exceeds the tranches
-released so far. Capital not requested by 31 December 2027 stays with ZCG.
+reviewed contracts are on mainnet and the treasury is set up with the independent signer.
+
+Each later tranche is requested with a public desk report covering every desk loan since the
+previous tranche: principal lent, repaid and defaulted, interest earned, and the ZEC kept from each
+default, valued at an executable NEAR Intents quote (see [Ledger](#ledger)). Over 70% use for 4
+weeks and at least 10 desk loans repaid or past due are the entry condition. The desk asks for the
+next tranche only when interest plus the value of kept ZEC covers the defaulted principal, and ZCG
+decides on the release after reviewing the report. When results fall short, the desk keeps its
+current limit, the policy is tightened through the process below, and the next report follows.
+
+The out-at-once limit never exceeds the tranches released so far. Capital not requested by 31
+December 2027 stays with ZCG.
+
+With no liquidation, a default hands the desk the borrower's ZEC in full, and at the 50% loan to
+value cap the desk loses principal only when ZEC falls by more than half over the term. The
+desk-side replay (`python3 -I scripts/replay/desk_replay.py`) runs every 90-day window of hourly
+ZEC since 2017 at the desk rate. The desk lost principal in 8.3% of them, kept 0.90x of the loan in
+ZEC at the median (0.45x at worst), and returned 6.15% per loan on average.
 
 ### Changing the policy
 
